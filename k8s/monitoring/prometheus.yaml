@@ -12,12 +12,11 @@ data:
         static_configs:
           - targets: ["localhost:9090"]
 
-      # Поды с аннотацией prometheus.io/scrape: "true" в этом namespace
       - job_name: kubernetes-pods
         kubernetes_sd_configs:
           - role: pod
             namespaces:
-              names: ["<твой-ns>"]
+              names: ["vpshub"]
         relabel_configs:
           - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_scrape]
             action: keep
@@ -33,6 +32,16 @@ data:
             target_label: __address__
           - source_labels: [__meta_kubernetes_pod_name]
             target_label: pod
+      - job_name: cadvisor
+        scheme: https
+        metrics_path: /metrics/cadvisor
+        tls_config:
+          insecure_skip_verify: true
+        authorization:
+          credentials_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+        kubernetes_sd_configs:
+          - role: node
+          
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
