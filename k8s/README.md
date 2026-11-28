@@ -29,6 +29,8 @@ docker save vpshub-frontend:0.1.0 | ssh <node> 'sudo k3s ctr images import -'
 
 ## Деплой
 
+Перед деплоем небходимо создать файл postgres.env с секретами от базы данных(cp k8s/postgres.env.example k8s/postgres.env) и от графаны (cp k8s/monitorin/grafana.env.example k8s/monitoring/grafana.env).
+
 `tables.sql` лежит вне `k8s/`, поэтому kustomize запускается с флагом
 `--load-restrictor` (иначе ругается на путь наружу):
 
@@ -47,10 +49,10 @@ curl http://<node-ip>/
 
 ## Обновление
 
-Лучший путь — бампнуть версию тега (`0.1.1`, ...), собрать, импортировать, обновить
+Лучший путь - изменить версию тега (`0.1.1`, ...), собрать, импортировать, обновить
 `image:` в манифесте и `kubectl apply` — k8s сам подхватит новый образ и пересоздаст под.
 
-Если переиспользуешь тот же тег, образ для k8s «не меняется» — нужен ручной рестарт:
+Если переиспользуется тот же тег, образ для k8s не меняется, нужен ручной рестарт:
 ```bash
 kubectl -n vpshub rollout restart deployment/backend   # или frontend
 ```
@@ -60,10 +62,4 @@ kubectl -n vpshub rollout restart deployment/backend   # или frontend
 ```bash
 kubectl delete namespace vpshub 
 ```
-Том `postgres-data` уходит вместе с namespace — данные БД пропадут.
-
-## Секреты и БД
-
-`postgres-secret.yaml` задаёт `POSTGRES_DB/USER/PASSWORD`. Бэкенд читает те же
-значения из этого секрета (`DB_NAME/DB_USER/DB_PASSWORD`) + `DB_HOST=postgres`.
-Поменять креды — только в секрете, бэкенд подхватит.
+Том `postgres-data` уходит вместе с namespace - данные БД пропадут.

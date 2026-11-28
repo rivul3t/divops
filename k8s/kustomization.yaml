@@ -10,6 +10,7 @@ resources:
   - backend.yaml
   - frontend.yaml
   - ingress.yaml
+  - backup.yaml
 
 configMapGenerator:
   - name: db-init
