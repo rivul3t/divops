@@ -14,17 +14,17 @@ Ingress (traefik) ──> frontend
 k3s использует **containerd, а не docker** — образы из докера не видит. Поэтому образ надо собрать и импортировать в containerd ноды:
 
 ```bash
-docker build -t tsu-vps-backend:0.1.0 tsu_vps_service
-docker build -t vpshub-frontend:0.1.0 frontend
+docker build -t tsu-vps-backend:0.1.1 tsu_vps_service
+docker build -t vpshub-frontend:0.1.1 frontend
 
 # залить в k3s на ноде
-docker save tsu-vps-backend:0.1.0 | ssh <node> 'sudo k3s ctr images import -'
-docker save vpshub-frontend:0.1.0 | ssh <node> 'sudo k3s ctr images import -'
+docker save tsu-vps-backend:0.1.1 | ssh <node> 'sudo k3s ctr images import -'
+docker save vpshub-frontend:0.1.1 | ssh <node> 'sudo k3s ctr images import -'
 ```
 
-Манифесты используют тег `0.1.0` и `imagePullPolicy: IfNotPresent` — k8s берёт
+Манифесты используют тег `0.1.1` и `imagePullPolicy: IfNotPresent` — k8s берёт
 импортированный образ и не лезет во внешний реестр. Проверить, что образ на месте:
-`sudo k3s ctr images ls | grep 0.1.0`.
+`sudo k3s ctr images ls | grep 0.1.1`.
 
 
 ## Деплой

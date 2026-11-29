@@ -29,7 +29,7 @@
       "id": 3, "type": "timeseries", "title": "Ошибки 5xx",
       "gridPos": { "h": 8, "w": 9, "x": 15, "y": 0 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
-      "targets": [{ "refId": "A", "expr": "sum(rate(http_requests_total{status=~\"5..\"}[1m]))", "legendFormat": "5xx" }],
+      "targets": [{ "refId": "A", "expr": "sum(rate(http_requests_total{status=~\"5..\"}[1m])) or vector(0)", "legendFormat": "5xx" }],
       "fieldConfig": { "defaults": { "unit": "reqps", "color": { "mode": "fixed", "fixedColor": "red" } }, "overrides": [] }
     },
     {
@@ -43,21 +43,21 @@
       "id": 5, "type": "timeseries", "title": "CPU по подам",
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
-      "targets": [{ "refId": "A", "expr": "sum by (pod) (rate(container_cpu_usage_seconds_total{namespace=\"<твой-ns>\", container!=\"\"}[2m]))", "legendFormat": "{{pod}}" }],
+      "targets": [{ "refId": "A", "expr": "sum by (pod) (rate(container_cpu_usage_seconds_total{namespace=\"vpshub\", container!=\"\"}[2m]))", "legendFormat": "{{pod}}" }],
       "fieldConfig": { "defaults": { "unit": "none" }, "overrides": [] }
     },
     {
       "id": 6, "type": "timeseries", "title": "Память по подам",
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 16 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
-      "targets": [{ "refId": "A", "expr": "sum by (pod) (container_memory_working_set_bytes{namespace=\"<твой-ns>\", container!=\"\"})", "legendFormat": "{{pod}}" }],
+      "targets": [{ "refId": "A", "expr": "sum by (pod) (container_memory_working_set_bytes{namespace=\"vpshub\", container!=\"\"})", "legendFormat": "{{pod}}" }],
       "fieldConfig": { "defaults": { "unit": "bytes" }, "overrides": [] }
     },
     {
       "id": 7, "type": "logs", "title": "Логи",
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 16 },
       "datasource": { "type": "loki", "uid": "loki" },
-      "targets": [{ "refId": "A", "expr": "{namespace=\"<твой-ns>\"}" }],
+      "targets": [{ "refId": "A", "expr": "{namespace=\"vpshub\"}" }],
       "options": { "showTime": true, "wrapLogMessage": true, "sortOrder": "Descending" }
     },
     {

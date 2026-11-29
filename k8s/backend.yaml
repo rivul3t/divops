@@ -13,6 +13,10 @@ spec:
     metadata:
       labels:
         app: backend
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8080"
+        prometheus.io/path: "/metrics"
     spec:
       initContainers:
         - name: wait-postgres
@@ -20,7 +24,7 @@ spec:
           command: ["sh", "-c", "until nc -z postgres 5432; do echo waiting for postgres; sleep 2; done"]
       containers:
         - name: backend
-          image: tsu-vps-backend:0.1.0
+          image: tsu-vps-backend:0.1.1
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080
