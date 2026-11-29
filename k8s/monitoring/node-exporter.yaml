@@ -1,0 +1,41 @@
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: node-exporter
+spec:
+  selector:
+    matchLabels:
+      app: node-exporter
+  template:
+    metadata:
+      labels:
+        app: node-exporter
+      # аннотации prometheus.io/* НЕ ставим: иначе его подхватит
+      # джоба kubernetes-pods и сломает алерт доступности приложения
+    spec:
+      hostNetwork: true
+      hostPID: true
+      tolerations:
+        - operator: Exists          # чтобы встал и на control-plane ноды
+      containers:
+        - name: node-exporter
+          image: prom/node-exporter:v1.8.2
+          args:
+            - --path.rootfs=/host/root
+            - --web.listen-address=:9100
+            - --collector.filesystem.mount-points-exclude=^/(dev|proc|sys|var/lib/kubelet/.+|run/k3s/.+|var/lib/rancher/.+)($|/)
+          ports:
+            - containerPort: 9100
+              hostPort: 9100
+          resources:
+            requests: { cpu: 50m, memory: 32Mi }
+            limits: { memory: 128Mi }
+          volumeMounts:
+            - name: root
+              mountPath: /host/root
+              readOnly: true
+              mountPropagation: HostToContainer
+      volumes:
+        - name: root
+          hostPath:
+            path: /

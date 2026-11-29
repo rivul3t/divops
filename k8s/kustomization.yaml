@@ -5,14 +5,21 @@ namespace: vpshub
 
 resources:
   - namespace.yaml
-  - postgres-secret.yaml
   - postgres.yaml
   - backend.yaml
   - frontend.yaml
   - ingress.yaml
   - backup.yaml
+  - monitoring
 
 configMapGenerator:
   - name: db-init
     files:
       - tables.sql=../tsu_vps_service/sql/tables.sql
+
+secretGenerator:
+  - name: postgres-secret
+    envs:
+      - postgres.env
+    options:
+      disableNameSuffixHash: true

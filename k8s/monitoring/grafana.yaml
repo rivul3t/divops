@@ -1,18 +1,4 @@
 apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: grafana-datasources
-data:
-  datasources.yaml: |
-    apiVersion: 1
-    datasources:
-      - name: Prometheus
-        type: prometheus
-        access: proxy
-        url: http://prometheus:9090
-        isDefault: true
----
-apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: grafana-data
@@ -46,25 +32,28 @@ spec:
           env:
             - name: GF_SECURITY_ADMIN_PASSWORD
               valueFrom:
-                secretKeyRef:
-                  name: grafana-admin
-                  key: password
+                secretKeyRef: { name: grafana-admin, key: password }
             - name: GF_SERVER_ROOT_URL
               value: "%(protocol)s://%(domain)s/grafana/"
             - name: GF_SERVER_SERVE_FROM_SUB_PATH
               value: "true"
           volumeMounts:
-            - name: datasources
-              mountPath: /etc/grafana/provisioning/datasources
-            - name: data
-              mountPath: /var/lib/grafana
+            - { name: datasources, mountPath: /etc/grafana/provisioning/datasources }
+            - { name: dashboards-provider, mountPath: /etc/grafana/provisioning/dashboards }
+            - { name: alerting, mountPath: /etc/grafana/provisioning/alerting }
+            - { name: dashboards, mountPath: /etc/grafana/dashboards }
+            - { name: data, mountPath: /var/lib/grafana }
       volumes:
         - name: datasources
-          configMap:
-            name: grafana-datasources
+          configMap: { name: grafana-datasources }
+        - name: dashboards-provider
+          configMap: { name: grafana-dashboards-provider }
+        - name: alerting
+          configMap: { name: grafana-alerting }
+        - name: dashboards
+          configMap: { name: grafana-dashboards }
         - name: data
-          persistentVolumeClaim:
-            claimName: grafana-data
+          persistentVolumeClaim: { claimName: grafana-data }
 ---
 apiVersion: v1
 kind: Service

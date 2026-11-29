@@ -42,6 +42,17 @@ data:
         kubernetes_sd_configs:
           - role: node
           
+      - job_name: node-exporter
+        kubernetes_sd_configs:
+          - role: pod
+            namespaces:
+              names: ["vpshub"]
+        relabel_configs:
+          - source_labels: [__meta_kubernetes_pod_label_app]
+            action: keep
+            regex: node-exporter
+          - source_labels: [__meta_kubernetes_pod_node_name]
+            target_label: node          
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim

@@ -33,12 +33,17 @@ data:
     discovery.kubernetes "pods" {
       role = "pod"
       namespaces {
-        names = ["<твой-ns>"]
+        names = ["vpshub"]
       }
     }
-
+    
     discovery.relabel "pods" {
       targets = discovery.kubernetes.pods.targets
+    
+      rule {
+        source_labels = ["__meta_kubernetes_namespace"]
+        target_label  = "namespace"
+      }
       rule {
         source_labels = ["__meta_kubernetes_pod_name"]
         target_label  = "pod"
@@ -48,16 +53,20 @@ data:
         target_label  = "container"
       }
       rule {
-        source_labels = ["__meta_kubernetes_namespace"]
-        target_label  = "namespace"
+        source_labels = ["__meta_kubernetes_pod_container_name"]
+        target_label  = "service_name"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_node_name"]
+        target_label  = "node"
       }
     }
-
+    
     loki.source.kubernetes "pods" {
       targets    = discovery.relabel.pods.output
       forward_to = [loki.write.default.receiver]
     }
-
+    
     loki.write "default" {
       endpoint {
         url = "http://loki:3100/loki/api/v1/push"

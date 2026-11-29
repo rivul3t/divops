@@ -1,0 +1,34 @@
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: app
+    folder: vpshub
+    interval: 30s
+    rules:
+      - uid: app-down
+        title: Приложение недоступно
+        condition: C
+        for: 1m
+        noDataState: Alerting
+        execErrState: Error
+        labels:
+          severity: critical
+        annotations:
+          summary: "Нет ни одной живой цели kubernetes-pods"
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              expr: sum(up{job="kubernetes-pods"})
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              datasource: { type: __expr__, uid: __expr__ }
+              conditions:
+                - evaluator: { type: lt, params: [1] }
