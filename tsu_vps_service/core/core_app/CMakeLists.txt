@@ -18,4 +18,5 @@ target_link_libraries( ${PROJECT_NAME}
         -Wl,--no-whole-archive
         helpers_lib
         service_logic
+        prometheus-cpp::core
 )

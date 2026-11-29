@@ -20,13 +20,14 @@ inline std::shared_ptr<prometheus::Registry> registry() {
 inline prometheus::Family<prometheus::Counter>& requestsFamily() {
     static auto& f = prometheus::BuildCounter()
         .Name("http_requests_total").Help("Total HTTP requests")
-        .Register();
+        .Register(*registry());
     return f;
 }
 inline prometheus::Family<prometheus::Histogram>& latencyFamily() {
     static auto& f = prometheus::BuildHistogram()
-        .Name("http_request_duration_seconds").Help("HTTP latency")
-        .Register();
+        .Name("http_request_duration_seconds")
+        .Help("HTTP latency")
+        .Register(*registry());
     return f;
 }
 }
