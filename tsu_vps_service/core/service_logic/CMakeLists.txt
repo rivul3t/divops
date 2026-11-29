@@ -15,6 +15,7 @@ target_link_libraries(${PROJECT_NAME} INTERFACE
         service_logic_entities
         service_logic_logic
         service_logic_http
+        prometheus-cpp::core
 )
 
 target_include_directories(${PROJECT_NAME} INTERFACE
