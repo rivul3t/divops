@@ -1,0 +1,18 @@
+# helper.yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: backup-helper
+  namespace: vpshub
+spec:
+  containers:
+  - name: h
+    image: busybox
+    command: ["sleep", "3600"]
+    volumeMounts:
+    - name: data
+      mountPath: /backup
+  volumes:
+  - name: data
+    persistentVolumeClaim:
+      claimName: postgres-backup

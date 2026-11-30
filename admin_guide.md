@@ -74,17 +74,41 @@ kubectl -n vpshub get jobs
 kubectl -n vpshub logs job/manual-backup-<метка-времени>
 ```
 
+Бэкап создаётся в формате custom (`pg_dump -Fc`), файлы называются `vpshub-<дата-время>.dump`. Сжатие встроенное, отдельно архивировать не нужно.
+
 ### 5.2. Восстановление из дампа
+
+1. Остановить приложение, чтобы оно не писало в БД во время восстановления:
 
 ```bash
 kubectl -n vpshub scale deployment/backend --replicas=0
 ```
 
+2. Поднять вспомогательный под. `k8s/helper.yaml` - манифест пода, который монтирует PVC `postgres-backup`:
+
 ```bash
-kubectl -n vpshub cp <путь-к-дампу> <pod-postgres>:/tmp/backup.dump
-kubectl -n vpshub exec -it <pod-postgres> -- pg_restore -U <пользователь> -d <имя_бд> --clean --if-exists /tmp/backup.dump
-kubectl -n vpshub exec -it <pod-postgres> -- rm -f /tmp/backup.dump
+kubectl -n vpshub apply -f k8s/helper.yaml
+kubectl -n vpshub wait --for=condition=Ready pod/backup-helper
+kubectl -n vpshub exec backup-helper -- ls -lh /backup   # список бэкапов
 ```
+
+3. Скопировать нужный дамп на локальную машину и удалить helper:
+
+```bash
+kubectl -n vpshub cp backup-helper:/backup/vpshub-20261111-030000.dump ./service.dump
+kubectl -n vpshub delete pod backup-helper
+```
+
+4. Загрузить дамп в под Postgres и восстановить:
+
+```bash
+kubectl -n vpshub cp ./service.dump <pod-postgres>:/tmp/backup.dump
+kubectl -n vpshub exec -it <pod-postgres> -- \
+  pg_restore -U postgres -d service_db --clean --if-exists -j 4 --exit-on-error /tmp/backup.dump
+kubectl -n vpshub exec <pod-postgres> -- rm -f /tmp/backup.dump
+```
+
+5. Запустить приложение:
 
 ```bash
 kubectl -n vpshub scale deployment/backend --replicas=1
