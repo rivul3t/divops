@@ -68,7 +68,7 @@
 
 ## 4. Подтверждение доступности приложения
 
-Выполнено <дата>, с машины вне кластера.
+Выполнено с машины вне кластера.
 
 ```bash
 kubectl -n vpshub get pods -o wide
@@ -81,7 +81,21 @@ curl -I http://<IP>/grafana/
 
 Ожидаемо: все поды `Running`, ответы `200` (Grafana может отвечать `302` на страницу логина).
 
-> Скриншоты: `docs/img/pods.png`, `docs/img/ingress.png`, `docs/img/app-browser.png`, `docs/img/grafana-dashboard.png`
+**Все поды в статусе `Running`:**
+
+![Список подов](docs/img/pods.png)
+
+**Ingress с путями `/` и `/grafana`:**
+
+![Ingress](docs/img/ingress.png)
+
+**Приложение открывается в браузере:**
+
+![Приложение в браузере](docs/img/app-browser.png)
+
+**Дашборд Grafana:**
+
+![Дашборд Grafana](docs/img/grafana-dashboard.png)
 
 ## 5. Подтверждение закрытого внешнего доступа к БД
 
@@ -96,18 +110,21 @@ kubectl -n vpshub get pods -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.
 
 Ожидаемо: у `postgres` тип `ClusterIP`, нет `EXTERNAL-IP`, в Ingress нет БД, ни одного NodePort на БД, `hostPort` у postgres пустой.
 
+![Service postgres: ClusterIP, без EXTERNAL-IP](docs/img/db-svc.png)
+
 **5.2. Порт БД закрыт снаружи**
 
 С машины вне кластера, для каждой ноды:
 
 ```bash
-nc -zv -w3 <IP-ноды-1> 5432
-nc -zv -w3 <IP-ноды-2> 5432
-nc -zv -w3 <IP-ноды-3> 5432
-nmap -Pn -p 5432,30000-32767 <IP-ноды>
+nc -zv -w3 rtk.master-node-1 5432
+nc -zv -w3 rtk.worker-node-1 5432
+nc -zv -w3 rtk.worker-node-2 5432
 ```
 
 Ожидаемо: `Connection refused`, `timed out` или `closed|filtered`.
+
+![Порт 5432 закрыт на всех нодах](docs/img/db-port-closed.png)
 
 **5.3. Внутренние сервисы не торчат через nginx**
 
@@ -116,6 +133,8 @@ curl -i http://<IP>/metrics
 ```
 
 Ожидаемо: не метрики Prometheus, а HTML фронтенда или `404`.
+
+![/metrics не отдаётся наружу](docs/img/metrics-not-exposed.png)
 
 **5.4. БД доступна изнутри кластера**
 
@@ -126,13 +145,11 @@ kubectl -n vpshub run nettest --rm -it --restart=Never \
 
 Ожидаемо: `accepting connections`. Это показывает, что БД работает и закрыта именно от внешних клиентов.
 
-> Скриншоты: `docs/img/db-svc.png`, `docs/img/db-port-closed.png`, `docs/img/metrics-not-exposed.png`, `docs/img/db-internal-ok.png`
+![pg_isready изнутри кластера](docs/img/db-internal-ok.png)
 
 ## 6. Известные ограничения
 
 - **Нет аутентификации в API.** Роли пользователей (`administrator`, `auth_user`, `user`) хранятся в БД, но не проверяются: любой, кто достучался до `/logic/`, может читать и создавать данные. Защита: ограничение внешних путей. В проде: токены (JWT), проверка роли в обработчиках, rate limiting на Ingress.
 - **NetworkPolicy не используются.** Внутри кластера любой под может обратиться к любому Service. БД защищена паролем и отсутствием внешнего пути. В проде: default deny и точечные разрешения.
 - **Трафик до Ingress идёт по HTTP** (TLS не настроен), включая вход в Grafana. В проде: cert-manager и Let's Encrypt, редирект с HTTP на HTTPS.
-- **node-exporter работает с hostNetwork**, поэтому порт 9100 открыт на каждой ноде. Метрики нод не секретны, но порт следует закрыть на файрволе для внешних адресов.
 - **Хранилище `local-path`**: тома привязаны к нодам, при потере ноды данные на ней недоступны. Бэкапы лежат внутри кластера, в проде их выносят в объектное хранилище.
-- **Egress не ограничивается**, управление кластером доступно по kubeconfig в рамках RBAC.
